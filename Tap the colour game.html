@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Color Tap Pro</title>
+
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif;user-select:none}
+
+body{
+margin:0;
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:linear-gradient(135deg,#ff5f9e,#7f7cff);
+color:#fff;
+transition:0.3s;
+}
+
+.card{
+width:95%;
+max-width:420px;
+background:rgba(255,255,255,0.18);
+backdrop-filter:blur(12px);
+border-radius:22px;
+padding:20px;
+text-align:center;
+display:none;
+}
+
+.card.active{display:block}
+
+h1{margin:10px 0}
+
+button,select{
+padding:12px 18px;
+border:none;
+border-radius:18px;
+font-size:16px;
+cursor:pointer;
+margin:8px;
+}
+
+button{
+background:#00ffd5;
+color:#000;
+font-weight:bold;
+}
+
+select{background:#fff}
+
+.top{
+display:flex;
+justify-content:space-between;
+font-size:14px;
+}
+
+.target{
+margin:12px 0;
+font-size:18px;
+}
+
+.target span{
+padding:6px 14px;
+border-radius:14px;
+font-weight:bold;
+color:#000;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(2,1fr);
+gap:14px;
+margin-top:12px;
+}
+
+.box{
+height:90px;
+border-radius:16px;
+cursor:pointer;
+transition:transform 0.1s;
+}
+
+.box:active{transform:scale(0.92)}
+</style>
+</head>
+
+<body>
+
+<!-- HOME SCREEN -->
+<div class="card active" id="home">
+<h1>🎨 Color Tap Pro</h1>
+<p>Tap the correct color before time runs out!</p>
+
+<div>
+<select onchange="changeTheme(this.value)">
+<option value="pink">Pink Theme</option>
+<option value="neon">Neon Theme</option>
+<option value="dark">Dark Theme</option>
+<option value="rainbow">Rainbow</option>
+</select>
+</div>
+
+<div>
+<select onchange="mode=this.value">
+<option value="easy">Easy</option>
+<option value="normal">Normal</option>
+<option value="hard">Hard</option>
+</select>
+</div>
+
+<button onclick="play()">▶ PLAY</button>
+
+<p style="font-size:13px">
+🏆 Best Score: <span id="bestHome">0</span>
+</p>
+</div>
+
+<!-- GAME SCREEN -->
+<div class="card" id="game">
+<h1>🎮 Tap the Color</h1>
+
+<div class="top">
+<div>Score: <span id="score">0</span></div>
+<div>Level: <span id="level">1</span></div>
+<div>⏱ <span id="time">10</span>s</div>
+</div>
+
+<div class="target">
+Tap: <span id="target">COLOR</span>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<button onclick="restart()">Restart</button>
+</div>
+
+<script>
+let baseColors=[
+{name:"RED",val:"#ff4d4d"},
+{name:"BLUE",val:"#4d79ff"},
+{name:"GREEN",val:"#4dff88"},
+{name:"YELLOW",val:"#ffe44d"},
+{name:"PURPLE",val:"#c77dff"},
+{name:"ORANGE",val:"#ff9f1c"}
+];
+
+let score=0,level=1,time=10,mode="easy",timer,target;
+const grid=document.getElementById("grid");
+const scoreEl=document.getElementById("score");
+const levelEl=document.getElementById("level");
+const timeEl=document.getElementById("time");
+const targetEl=document.getElementById("target");
+
+const home=document.getElementById("home");
+const game=document.getElementById("game");
+const bestHome=document.getElementById("bestHome");
+
+bestHome.textContent=localStorage.getItem("best")||0;
+
+function play(){
+home.classList.remove("active");
+game.classList.add("active");
+startGame();
+}
+
+function restart(){
+startGame();
+}
+
+function startGame(){
+score=0;level=1;time=10;
+updateUI();
+clearInterval(timer);
+newRound();
+timer=setInterval(tick,1000);
+}
+
+function tick(){
+time--;
+timeEl.textContent=time;
+if(time<=0)gameOver();
+}
+
+function newRound(){
+grid.innerHTML="";
+let count=4+Math.floor(level/3);
+let colors=baseColors.slice(0,count);
+target=colors[Math.floor(Math.random()*colors.length)];
+targetEl.textContent=target.name;
+targetEl.style.background=target.val;
+
+colors.sort(()=>0.5-Math.random()).forEach(c=>{
+let b=document.createElement("div");
+b.className="box";
+b.style.background=c.val;
+b.onclick=()=>tap(c);
+grid.appendChild(b);
+});
+}
+
+function tap(c){
+navigator.vibrate&&navigator.vibrate(30);
+if(c.name===target.name){
+score++;
+level=Math.floor(score/5)+1;
+time+=mode==="easy"?2:mode==="normal"?1:0;
+updateUI();
+newRound();
+}else gameOver();
+}
+
+function updateUI(){
+scoreEl.textContent=score;
+levelEl.textContent=level;
+timeEl.textContent=time;
+}
+
+function gameOver(){
+clearInterval(timer);
+let best=localStorage.getItem("best")||0;
+if(score>best){
+localStorage.setItem("best",score);
+}
+alert("Game Over!\nScore: "+score);
+bestHome.textContent=localStorage.getItem("best");
+home.classList.add("active");
+game.classList.remove("active");
+}
+
+function changeTheme(t){
+if(t==="pink")document.body.style.background="linear-gradient(135deg,#ff5f9e,#7f7cff)";
+if(t==="neon")document.body.style.background="linear-gradient(135deg,#00ffcc,#00aaff)";
+if(t==="dark")document.body.style.background="#111";
+if(t==="rainbow")document.body.style.background="linear-gradient(135deg,red,orange,yellow,green,blue,purple)";
+}
+</script>
+
+</body>
+</html>
